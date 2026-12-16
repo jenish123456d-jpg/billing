@@ -70,7 +70,7 @@ function AdminPanel() {
         vehicleModel: b.clients?.vehicleModel || "",
         engineNumber: b.clients?.engineNumber || "",
         chassisNumber: b.clients?.chassisNumber || "",
-        careOf:b.careOf||"",
+        careOf: b.careOf || "",
       }));
 
       setBills(flattened);
@@ -144,6 +144,7 @@ function AdminPanel() {
         kilometer,
         paymentMethod,
         careOf,
+        remark,
       } = editingBill;
 
       // Update client profile in Supabase
@@ -169,6 +170,7 @@ function AdminPanel() {
           kilometer: kilometer?.trim(),
           paymentMethod,
           careOf: careOf?.trim(),
+          remark: remark?.trim() || "",
         })
         .eq("billId", billId)
         .select();
@@ -275,18 +277,30 @@ function AdminPanel() {
       return true;
     })
     .sort((a, b) => {
+      // Pending payment always comes first
+      const aPending = a.paymentMethod === "Pending";
+      const bPending = b.paymentMethod === "Pending";
+
+      if (aPending && !bPending) return -1;
+      if (!aPending && bPending) return 1;
+
+      // Existing sorting logic
       let valA = a[sortField] || "";
       let valB = b[sortField] || "";
+
       if (sortField === "totalAmount") {
         valA = parseFloat(valA) || 0;
         valB = parseFloat(valB) || 0;
       }
+
       if (typeof valA === "string") {
         valA = valA.toLowerCase();
         valB = valB.toLowerCase();
       }
+
       if (valA < valB) return sortDir === "asc" ? -1 : 1;
       if (valA > valB) return sortDir === "asc" ? 1 : -1;
+
       return 0;
     });
 
@@ -497,7 +511,14 @@ function AdminPanel() {
             </thead>
             <tbody>
               {filteredBills.map((bill) => (
-                <tr key={bill.billId}>
+                <tr
+                  key={bill.billId}
+                  className={
+                    bill.paymentMethod === "Pending"
+                      ? " [&_td]:!text-red-700 "
+                      : ""
+                  }
+                >
                   <td className="bill-number-cell">{bill.billNumber}</td>
                   <td>{formatDate(bill.date)}</td>
                   <td className="client-name-cell">{bill.clientName}</td>
@@ -513,18 +534,10 @@ function AdminPanel() {
                       className={`payment-badge ${getPaymentBadge(bill.paymentMethod)}`}
                     >
                       {bill.paymentMethod}
-                      
                     </span>
-                    
                   </td>
                   <td>
-                    <span
-                      
-                    >
-                      {bill?.careOf}
-                      
-                    </span>
-                    
+                    <span>{bill?.careOf}</span>
                   </td>
                   <td>
                     <div className="action-btns">
@@ -637,6 +650,34 @@ function AdminPanel() {
                   </span>
                   <span className="detail-value" style={{ width: "80%" }}>
                     {formatDate(selectedBill.date)}
+                  </span>
+                </div>
+                <div className="detail-item !col-span-2 border-t border-gray-300 !grid !grid-cols-[124px_minmax(0,1fr)] !w-full !min-w-0">
+                  <span className="detail-label !w-auto !min-w-0">Remark</span>
+
+                  <span className="detail-value !w-full !min-w-0 !break-words !whitespace-pre-wrap">
+                    {selectedBill.remark || "—"}
+                  </span>
+                </div>
+                {/* Service Type */}
+                <div className="detail-item !col-span-2 !grid !grid-cols-[124px_minmax(0,1fr)] !w-full !min-w-0 !border-b !border-gray-300">
+                  <span className="detail-label !w-auto !min-w-0">
+                    Service Type
+                  </span>
+
+                  <span className="detail-value !w-full !min-w-0">
+                    {selectedBill.service_type || "—"}
+                  </span>
+                </div>
+
+                {/* Service Details */}
+                <div className="detail-item !col-span-2 !grid !grid-cols-[124px_minmax(0,1fr)] !w-full !min-w-0">
+                  <span className="detail-label !w-auto !min-w-0">
+                    Service Details
+                  </span>
+
+                  <span className="detail-value !w-full !min-w-0 !break-words !whitespace-pre-wrap">
+                    {selectedBill.service_details || "—"}
                   </span>
                 </div>
               </div>
@@ -824,7 +865,7 @@ function AdminPanel() {
                     }
                   />
                 </div>
-                
+
                 <div className="form-group">
                   <label>Car of.</label>
                   <input
@@ -837,6 +878,64 @@ function AdminPanel() {
                       })
                     }
                   />
+                </div>
+                <div className="form-group" style={{ gridColumn: "span 2" }}>
+                  <label>Remark</label>
+                  <textarea
+                    value={editingBill.remark || ""}
+                    placeholder="Enter remark..."
+                    rows={3}
+                    onChange={(e) =>
+                      setEditingBill({
+                        ...editingBill,
+                        remark: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+                <div className="col-span-2 grid w-full min-w-0 grid-cols-2 gap-4">
+                  {/* SERVICE TYPE */}
+                  <div className="min-w-0">
+                    <label className="mb-2 block text-sm font-semibold text-gray-700">
+                      SERVICE TYPE
+                    </label>
+
+                    <select
+                      value={editingBill?.service_type || "General Service"}
+                      onChange={(e) =>
+                        setEditingBill({
+                          ...editingBill,
+                          service_type: e.target.value,
+                        })
+                      }
+                      className="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-800"
+                    >
+                      <option value="General Service">General Service</option>
+                      <option value="Repairing">Repairing</option>
+                      <option value="Maintenance">Maintenance</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+
+                  {/* SERVICE DETAILS */}
+                  <div className="min-w-0">
+                    <label className="mb-2 block text-sm font-semibold text-gray-700">
+                      SERVICE DETAILS
+                    </label>
+
+                    <textarea
+                      value={editingBill?.service_details || ""}
+                      onChange={(e) =>
+                        setEditingBill({
+                          ...editingBill,
+                          service_details: e.target.value,
+                        })
+                      }
+                      placeholder="Enter service details..."
+                      rows={2}
+                      className="min-h-[42px] w-full resize-y rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-800"
+                    />
+                  </div>
                 </div>
 
                 <div className="form-group">
@@ -1106,12 +1205,9 @@ function AdminPanel() {
                       {billToPrint.chassisNumber || "—"}
                     </td>
 
-                    <td className="excel-label">
-                      Invoice No
-                    </td>
+                    <td className="excel-label">Invoice No</td>
                     <td className="excel-value" style={{ fontWeight: "bold" }}>
                       {billToPrint.billNumber}
-                      
                     </td>
                     {/* <td className="excel-label">
                       Care of
@@ -1128,6 +1224,29 @@ function AdminPanel() {
                       {billToPrint.billNumber}
                     </td>
                   </tr> */}
+
+                  {/* Service Type */}
+                  <tr>
+                    <td className="excel-label">Service Type</td>
+                    <td className="excel-value" colSpan="5">
+                      {billToPrint.service_type || "—"}
+                    </td>
+                  </tr>
+
+                  {/* Service Details */}
+                  <tr>
+                    <td className="excel-label">Service Details</td>
+                    <td
+                      className="excel-value"
+                      colSpan="5"
+                      style={{
+                        whiteSpace: "pre-wrap",
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      {billToPrint.service_details || "—"}
+                    </td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -1183,9 +1302,20 @@ function AdminPanel() {
               {/* <span>Payment Type: {billToPrint.paymentMethod}</span> */}
             </div>
 
-            <div style={{ marginTop: "8px" }}>
-              Remark:
-              ______________________________________________________________________________________________
+            <div
+              style={{
+                marginTop: "8px",
+                minHeight: "30px",
+                display: "flex",
+                gap: "8px",
+                alignItems: "flex-start",
+              }}
+            >
+              <strong>Remark:</strong>
+
+              <span style={{ flex: 1, whiteSpace: "pre-wrap" }}>
+                {billToPrint.remark || ""}
+              </span>
             </div>
 
             {/* Print Footer / Signature */}
