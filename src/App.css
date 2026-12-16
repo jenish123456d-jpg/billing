@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════
    APP LAYOUT
    ═══════════════════════════════════════════════ */
-
+@import "tailwindcss";
 .app-layout {
   min-height: 100vh;
   display: flex;

@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { FiSearch, FiPlus, FiTrash2, FiSave, FiCheck } from "react-icons/fi";
+import {
+  FiSearch,
+  FiPlus,
+  FiTrash2,
+  FiSave,
+  FiCheck,
+  FiTool,
+} from "react-icons/fi";
 import BillHeader from "../components/BillHeader";
 import { supabase } from "../supabaseClient";
 import "./BillingPage.css";
@@ -10,7 +17,7 @@ const emptyItem = () => ({
   itemNumber: "",
   quantity: "",
   price: "",
-  labour:""
+  labour: "",
 });
 
 function BillingPage() {
@@ -24,6 +31,9 @@ function BillingPage() {
   const [engineNumber, setEngineNumber] = useState("");
   const [chassisNumber, setChassisNumber] = useState("");
   const [careOf, setCareOf] = useState("");
+  const [remark, setRemark] = useState("");
+  const [serviceType, setServiceType] = useState("General Service");
+  const [serviceDetails, setServiceDetails] = useState("");
 
   // ── Date (auto-filled) ──
   const now = new Date();
@@ -84,9 +94,7 @@ function BillingPage() {
 
       setVehicleSuggestions(data || []);
       setShowDropdown((data || []).length > 0);
-    } catch (err) {
-      
-    }
+    } catch (err) {}
   };
 
   // ── Item handlers ──
@@ -109,9 +117,9 @@ function BillingPage() {
     const qty = parseFloat(item.quantity) || 0;
     const price = parseFloat(item.price) || 0;
     const labour = parseFloat(item.labour) || 0;
-    
+
     // return (qty * price) + (qty * labour);
-    return  price +  labour;
+    return price + labour;
   };
 
   const grandTotal = items.reduce((sum, item) => sum + getItemTotal(item), 0);
@@ -152,7 +160,6 @@ function BillingPage() {
         vehicleModel: vehicleModel.trim(),
         engineNumber: engineNumber.trim(),
         chassisNumber: chassisNumber.trim(),
-        
       };
 
       if (existingClients && existingClients.length > 0) {
@@ -181,7 +188,10 @@ function BillingPage() {
         date,
         time: "",
         kilometer: kilometer.trim(),
-        careOf:careOf.trim(),
+        careOf: careOf.trim(),
+        remark: remark.trim(),
+        service_type: serviceType,
+        service_details: serviceDetails,
         items: items
           .filter((i) => i.itemName.trim())
           .map((i) => ({
@@ -214,6 +224,9 @@ function BillingPage() {
         setKilometer("");
         setEngineNumber("");
         setChassisNumber("");
+        setRemark("");
+        setServiceType("General Service");
+        setServiceDetails("");
         setItems([emptyItem()]);
         setPaymentMethod("Cash");
         const now = new Date();
@@ -222,7 +235,6 @@ function BillingPage() {
         showToast("Failed to save bill", "error");
       }
     } catch (err) {
-      
       showToast("Failed to save. Check Supabase connection.", "error");
     } finally {
       setSaving(false);
@@ -430,15 +442,63 @@ function BillingPage() {
                   />
                 </td>
               </tr>
-               
+              <tr>
+                <td className="excel-label">Remark</td>
+                <td className="excel-value" colSpan="5">
+                  <textarea
+                    id="remark"
+                    placeholder="Enter remark..."
+                    value={remark}
+                    onChange={(e) => setRemark(e.target.value)}
+                    rows={2}
+                  />
+                </td>
+              </tr>
             </tbody>
           </table>
+        </div>
+
+        {/* ── Service Information Section ── */}
+        <div className="mb-4 overflow-hidden rounded-md border border-gray-300 bg-white">
+          <div className="grid grid-cols-1 gap-4 !p-3 md:grid-cols-2">
+            <div>
+              <label className="mb-2 !p-2 !block text-sm !font-semibold text-gray-700">
+                SERVICE TYPE
+              </label>
+              <select
+                value={serviceType}
+                onChange={(e) => setServiceType(e.target.value)}
+                className="w-full rounded-md border border-gray-300 !ml-2 bg-white !px-3 !py-2 text-sm text-gray-800 outline-none focus:border-blue-500"
+              >
+                <option value="General Service">General Service</option>
+                <option value="Repairing">Repairing</option>
+                <option value="Maintenance">Maintenance</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="!mb-1  !p-2 block text-sm font-semibold text-gray-700">
+                SERVICE DETAILS
+              </label>
+              <textarea
+                value={serviceDetails}
+                onChange={(e) => setServiceDetails(e.target.value)}
+                placeholder="Enter service details..."
+                rows={2}
+                className="w-full resize-y rounded-md border border-gray-300 bg-white !px-2 !py-2 text-sm text-gray-800 outline-none focus:border-blue-500"
+              />
+            </div>
+          </div>
         </div>
 
         {/* ── Items & Services Section ── */}
         <div className="excel-items-section">
           <div className="excel-items-header">
-            <h2 className="excel-items-title">Items & Services</h2>
+            <h2 className="excel-items-title flex items-center gap-2">
+              <FiTool className="text-blue-600" size={20} />
+              Items & Services
+            </h2>
             <button className="btn-add-item-excel" onClick={addItem}>
               <FiPlus /> Add Row
             </button>
@@ -454,9 +514,7 @@ function BillingPage() {
                   <th style={{ width: "120px", textAlign: "right" }}>
                     Spare Amount
                   </th>
-                  <th style={{ width: "120px", textAlign: "right" }}>
-                    Labour
-                  </th>
+                  <th style={{ width: "120px", textAlign: "right" }}>Labour</th>
                   <th style={{ width: "120px", textAlign: "right" }}>
                     Total (₹)
                   </th>
