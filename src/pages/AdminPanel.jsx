@@ -49,6 +49,7 @@ function AdminPanel() {
           clients (
             clientName,
             address,
+              carName,
             mobileNumber,
             vehicleNumber,
             vehicleModel,
@@ -70,6 +71,7 @@ function AdminPanel() {
         vehicleModel: b.clients?.vehicleModel || "",
         engineNumber: b.clients?.engineNumber || "",
         chassisNumber: b.clients?.chassisNumber || "",
+        carName: b.clients?.carName || "",
         careOf: b.careOf || "",
       }));
 
@@ -144,6 +146,7 @@ function AdminPanel() {
         kilometer,
         paymentMethod,
         careOf,
+        carName,
         remark,
       } = editingBill;
 
@@ -158,6 +161,7 @@ function AdminPanel() {
           vehicleModel: vehicleModel?.trim(),
           engineNumber: engineNumber?.trim(),
           chassisNumber: chassisNumber?.trim(),
+          carName: carName?.trim(),
         })
         .eq("clientId", clientId);
 
@@ -231,6 +235,22 @@ function AdminPanel() {
     return dateStr.split("T")[0];
   };
 
+  // Check pending bill older than or equal to 10 days
+const isPendingOlderThan10Days = (billDate) => {
+  if (!billDate) return false;
+
+  const bill = new Date(billDate);
+  const today = new Date();
+
+  bill.setHours(0, 0, 0, 0);
+  today.setHours(0, 0, 0, 0);
+
+  const diffDays = Math.floor(
+    (today - bill) / (1000 * 60 * 60 * 24)
+  );
+
+  return diffDays >= 10;
+};
   // ── Filter & sort bills ──
   const filteredBills = bills
     .filter((b) => {
@@ -276,33 +296,25 @@ function AdminPanel() {
       }
       return true;
     })
-    .sort((a, b) => {
-      // Pending payment always comes first
-      const aPending = a.paymentMethod === "Pending";
-      const bPending = b.paymentMethod === "Pending";
+ .sort((a, b) => {
+  let valA = a[sortField] || "";
+  let valB = b[sortField] || "";
 
-      if (aPending && !bPending) return -1;
-      if (!aPending && bPending) return 1;
+  if (sortField === "totalAmount") {
+    valA = parseFloat(valA) || 0;
+    valB = parseFloat(valB) || 0;
+  }
 
-      // Existing sorting logic
-      let valA = a[sortField] || "";
-      let valB = b[sortField] || "";
+  if (typeof valA === "string") {
+    valA = valA.toLowerCase();
+    valB = valB.toLowerCase();
+  }
 
-      if (sortField === "totalAmount") {
-        valA = parseFloat(valA) || 0;
-        valB = parseFloat(valB) || 0;
-      }
+  if (valA < valB) return sortDir === "asc" ? -1 : 1;
+  if (valA > valB) return sortDir === "asc" ? 1 : -1;
 
-      if (typeof valA === "string") {
-        valA = valA.toLowerCase();
-        valB = valB.toLowerCase();
-      }
-
-      if (valA < valB) return sortDir === "asc" ? -1 : 1;
-      if (valA > valB) return sortDir === "asc" ? 1 : -1;
-
-      return 0;
-    });
+  return 0;
+});
 
   // ── Dynamic Dashboard KPI calculations ──
   const totalRevenue = filteredBills.reduce(
@@ -511,14 +523,16 @@ function AdminPanel() {
             </thead>
             <tbody>
               {filteredBills.map((bill) => (
-                <tr
-                  key={bill.billId}
-                  className={
-                    bill.paymentMethod === "Pending"
-                      ? " [&_td]:!text-red-700 "
-                      : ""
-                  }
-                >
+               <tr
+  key={bill.billId}
+  className={
+    bill.paymentMethod === "Pending" &&
+    filterPayment === "Pending" &&
+    isPendingOlderThan10Days(bill.date)
+      ? "[&_td]:!text-red-700"
+      : ""
+  }
+>
                   <td className="bill-number-cell">{bill.billNumber}</td>
                   <td>{formatDate(bill.date)}</td>
                   <td className="client-name-cell">{bill.clientName}</td>
@@ -644,6 +658,12 @@ function AdminPanel() {
                     {selectedBill.chassisNumber || "—"}
                   </span>
                 </div>
+                <div className="detail-item">
+  <span className="detail-label">Car Name</span>
+  <span className="detail-value">
+    {selectedBill.carName || "—"}
+  </span>
+</div>
                 <div className="detail-item" style={{ gridColumn: "span 2" }}>
                   <span className="detail-label" style={{ width: "20%" }}>
                     Date
@@ -879,6 +899,19 @@ function AdminPanel() {
                     }
                   />
                 </div>
+                <div className="form-group">
+  <label>Car Name</label>
+  <input
+    type="text"
+    value={editingBill.carName || ""}
+    onChange={(e) =>
+      setEditingBill({
+        ...editingBill,
+        carName: e.target.value,
+      })
+    }
+  />
+</div>
                 <div className="form-group" style={{ gridColumn: "span 2" }}>
                   <label>Remark</label>
                   <textarea
@@ -901,7 +934,7 @@ function AdminPanel() {
                     </label>
 
                     <select
-                      value={editingBill?.service_type || "General Service"}
+                      value={editingBill?.service_type || "Paid Service"}
                       onChange={(e) =>
                         setEditingBill({
                           ...editingBill,
@@ -910,10 +943,10 @@ function AdminPanel() {
                       }
                       className="h-[42px] w-full rounded-md border border-gray-300 bg-white px-3 text-sm text-gray-800"
                     >
-                      <option value="General Service">General Service</option>
-                      <option value="Repairing">Repairing</option>
-                      <option value="Maintenance">Maintenance</option>
-                      <option value="Other">Other</option>
+                     <option value="Paid Service">Paid Service</option>
+<option value="Running Repairing">Running Repairing</option>
+<option value="Body Shop">Body Shop</option>
+<option value="Other">Other</option>
                     </select>
                   </div>
 
@@ -1204,11 +1237,13 @@ function AdminPanel() {
                     <td className="excel-value">
                       {billToPrint.chassisNumber || "—"}
                     </td>
+                    
 
                     <td className="excel-label">Invoice No</td>
                     <td className="excel-value" style={{ fontWeight: "bold" }}>
                       {billToPrint.billNumber}
                     </td>
+                    
                     {/* <td className="excel-label">
                       Care of
                     </td>
@@ -1224,14 +1259,20 @@ function AdminPanel() {
                       {billToPrint.billNumber}
                     </td>
                   </tr> */}
-
+<td className="excel-label">Car Name</td>
+<td className="excel-value">
+  {billToPrint.carName || "—"}
+</td>
                   {/* Service Type */}
+                  
                   <tr>
                     <td className="excel-label">Service Type</td>
                     <td className="excel-value" colSpan="5">
                       {billToPrint.service_type || "—"}
                     </td>
+                    
                   </tr>
+                  
 
                   {/* Service Details */}
                   <tr>
