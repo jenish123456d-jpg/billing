@@ -27,13 +27,15 @@ function BillingPage() {
   const [mobileNumber, setMobileNumber] = useState("");
   const [vehicleNumber, setVehicleNumber] = useState("");
   const [vehicleModel, setVehicleModel] = useState("");
+  const [carName, setCarName] = useState("");
   const [kilometer, setKilometer] = useState("");
   const [engineNumber, setEngineNumber] = useState("");
   const [chassisNumber, setChassisNumber] = useState("");
   const [careOf, setCareOf] = useState("");
   const [remark, setRemark] = useState("");
-  const [serviceType, setServiceType] = useState("General Service");
+  const [serviceType, setServiceType] = useState("Paid Service");
   const [serviceDetails, setServiceDetails] = useState("");
+  
 
   // ── Date (auto-filled) ──
   const now = new Date();
@@ -62,6 +64,7 @@ function BillingPage() {
     setVehicleModel(client.vehicleModel || "");
     setEngineNumber(client.engineNumber || "");
     setChassisNumber(client.chassisNumber || "");
+    setCarName(client.carName || "");
 
     setShowDropdown(false);
     setVehicleSuggestions([]);
@@ -152,15 +155,16 @@ function BillingPage() {
 
       if (checkErr) throw checkErr;
 
-      const clientFields = {
-        clientName: clientName.trim(),
-        address: address.trim(),
-        mobileNumber: mobileNumber.trim(),
-        vehicleNumber: cleanVehicle,
-        vehicleModel: vehicleModel.trim(),
-        engineNumber: engineNumber.trim(),
-        chassisNumber: chassisNumber.trim(),
-      };
+    const clientFields = {
+  clientName: clientName.trim(),
+  address: address.trim(),
+  mobileNumber: mobileNumber.trim(),
+  vehicleNumber: cleanVehicle,
+  carName: carName.trim(),
+  vehicleModel: vehicleModel.trim(),
+  engineNumber: engineNumber.trim(),
+  chassisNumber: chassisNumber.trim(),
+};
 
       if (existingClients && existingClients.length > 0) {
         // Client profile exists: Update their latest details
@@ -221,11 +225,12 @@ function BillingPage() {
         setMobileNumber("");
         setVehicleNumber("");
         setVehicleModel("");
+        setCarName("");
         setKilometer("");
         setEngineNumber("");
         setChassisNumber("");
         setRemark("");
-        setServiceType("General Service");
+        setServiceType("Paid Service");
         setServiceDetails("");
         setItems([emptyItem()]);
         setPaymentMethod("Cash");
@@ -372,6 +377,7 @@ function BillingPage() {
                     </div>
                   )}
                 </td>
+               
                 <td className="excel-label">Vehicle Model</td>
                 <td className="excel-value" style={{ width: "18%" }}>
                   <input
@@ -441,7 +447,18 @@ function BillingPage() {
                     onChange={(e) => setCareOf(e.target.value)}
                   />
                 </td>
+                 <td className="excel-label">Car Name</td>
+<td className="excel-value">
+  <input
+    id="carName"
+    type="text"
+    placeholder="Enter car name"
+    value={carName}
+    onChange={(e) => setCarName(e.target.value)}
+  />
+</td>
               </tr>
+              
               <tr>
                 <td className="excel-label">Remark</td>
                 <td className="excel-value" colSpan="5">
@@ -470,10 +487,10 @@ function BillingPage() {
                 onChange={(e) => setServiceType(e.target.value)}
                 className="w-full rounded-md border border-gray-300 !ml-2 bg-white !px-3 !py-2 text-sm text-gray-800 outline-none focus:border-blue-500"
               >
-                <option value="General Service">General Service</option>
-                <option value="Repairing">Repairing</option>
-                <option value="Maintenance">Maintenance</option>
-                <option value="Other">Other</option>
+             <option value="Paid Service">Paid Service</option>
+<option value="Running Repairing">Running Repairing</option>
+<option value="Body Shop">Body Shop</option>
+<option value="Other">Other</option>
               </select>
             </div>
 
